@@ -6,10 +6,9 @@ import AppKit
 /// A diferencia de Ollama no carga y descarga modelos: `splash serve --model X`
 /// reserva la memoria al arrancar y la suelta al salir. Liberar = apagar.
 ///
-/// Cómo corre (Splash 1.0): `splash serve` es un script que hace exec de
-/// `python3 …/server/server.py … --model X`, y ese servidor lanza el motor nativo
-/// `…/engine/splash` como hijo. Mientras sirve, deja su PID y el modelo en
-/// runtime/serve.lock (el archivo queda al salir, así que se comprueba el PID).
+/// Cómo corre: `splash serve` es un script que arranca
+/// `python3 …/server/server.py … --model X` (en la 1.1 lo lanza como hijo), y ese
+/// servidor lanza el motor nativo `…/engine/splash` como hijo. Probado con 1.0 y 1.1.0.
 enum SplashCLI {
     static func binary() -> String? {
         ["/opt/homebrew/bin/splash", "/usr/local/bin/splash"]
@@ -88,14 +87,14 @@ enum SplashCLI {
         }
     }
 
-    /// Modelo que sirve el proceso vivo, según serve.lock.
+    /// Modelo que sirve el proceso vivo, leído de su `--model`. (serve.lock no
+    /// sirve desde la 1.1: guarda el PID del lanzador, que ya no hace exec.)
     static func lockedModel() -> String? {
-        let url = dataDir.appendingPathComponent("runtime/serve.lock")
-        guard let data = try? Data(contentsOf: url),
-              let dict = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
-              let pid = (dict["pid"] as? NSNumber)?.int32Value,
-              serverPIDs().contains(pid) else { return nil }
-        return dict["model"] as? String
+        guard let pid = serverPIDs().first else { return nil }
+        let argv = Shell.run("/bin/ps", ["-o", "command=", "-p", "\(pid)"]).output
+            .split(separator: " ").map(String.init)
+        guard let i = argv.firstIndex(of: "--model"), i + 1 < argv.count else { return nil }
+        return argv[i + 1]
     }
 
     /// Arranca desacoplado, con la salida en ~/Library/Logs/ModelNap/splash.log.
@@ -138,6 +137,17 @@ enum SplashCLI {
             }
             return tr("Splash necesita %@ libres y hay %@. Cierra apps pesadas (Safari, Chrome) y vuelve a intentarlo.",
                       (n[0] + n[1]).memoryGB, n[2].memoryGB)
+        }
+        // 1.1: «not enough free memory to start: … N MiB reclaimable, M MiB
+        // protected for macOS, system pressure …; close memory-heavy applications»
+        if log.contains("not enough free memory to start") {
+            let re = try? NSRegularExpression(pattern: #"(\d+) MiB reclaimable"#)
+            if let m = re?.firstMatch(in: log, range: NSRange(log.startIndex..., in: log)),
+               let mib = Int64((log as NSString).substring(with: m.range(at: 1))) {
+                return tr("Splash no tiene memoria suficiente para arrancar (hay %@ libres). Cierra apps pesadas (Safari, Chrome) y vuelve a intentarlo.",
+                          (mib * 1_048_576).memoryGB)
+            }
+            return tr("Splash no tiene memoria suficiente para arrancar. Cierra apps pesadas (Safari, Chrome) y vuelve a intentarlo.")
         }
         if log.contains("is in use; stop that service first") {
             return tr("El puerto 8000 está ocupado por otro programa.")
