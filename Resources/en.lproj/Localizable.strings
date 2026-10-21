@@ -125,3 +125,5 @@
 "Logs" = "Logs";
 "Ahora corre con %@. Se usará %@ la próxima vez que lo enciendas." = "It's running with %@ now. %@ will be used next time you turn it on.";
 "Así se enciende desde el panel y con el atajo." = "Used when you turn it on from the panel or the shortcut.";
+"Splash no tiene memoria suficiente para arrancar (hay %@ libres). Cierra apps pesadas (Safari, Chrome) y vuelve a intentarlo." = "Splash doesn't have enough memory to start (%@ free). Quit memory-heavy apps (Safari, Chrome) and try again.";
+"Splash no tiene memoria suficiente para arrancar. Cierra apps pesadas (Safari, Chrome) y vuelve a intentarlo." = "Splash doesn't have enough memory to start. Quit memory-heavy apps (Safari, Chrome) and try again.";

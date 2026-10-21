@@ -64,5 +64,12 @@ check("Splash: vuelve a contar tras la petición", sa.idleSeconds(now: at(190)) 
 sa.sample(splash(0), now: at(200))
 check("Splash: un reinicio del servidor (contador a 0) es uso", sa.idleSeconds(now: at(200)) == 0)
 
+// Errores de arranque de Splash. El de la 1.0 es real; del de la 1.1 solo se conocen los
+// trozos del binario («N MiB reclaimable, M MiB protected for macOS…»), el resto es inventado.
+let v10 = "error: runtime bootstrap failed [resource_assembly]: model loading needs 17355931648 bytes plus 5153960755 bytes protected for macOS, but only 19196428288 bytes are currently available; close memory-heavy applications and retry"
+check("Splash 1.0: explica la memoria que falta", SplashCLI.explainFailure(v10)?.contains("21.0 GB") == true)
+let v11 = "runtime resource assembly failed [resource_assembly]: not enough free memory to start: 21456 MiB needed, 18744 MiB reclaimable, 4915 MiB protected for macOS, system pressure normal; close memory-heavy applications and retry"
+check("Splash 1.1: explica la memoria libre", SplashCLI.explainFailure(v11)?.contains("18.3 GB") == true)
+
 print(failures == 0 ? "todo bien" : "\(failures) fallos")
 exit(failures == 0 ? 0 : 1)
