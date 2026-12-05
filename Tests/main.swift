@@ -42,6 +42,13 @@ check("un contador de CPU que baja no rompe nada", tr.idleSeconds(now: at(220)) 
 tr.sample(cpu: [200: 0.3 + IdleTracker.activityThreshold], models: ["qwen"], now: at(230))
 check("justo en el umbral cuenta como uso", tr.idleSeconds(now: at(230)) == 0)
 
+// Ollama 0.40: un modelo cargado sin proceso que medir no se da por dormido.
+var sinProceso = IdleTracker(now: t0)
+sinProceso.sample(cpu: [:], models: ["qwen4:35b-a3b"], now: at(0))
+sinProceso.sample(cpu: [:], models: ["qwen4:35b-a3b"], now: at(3600))
+check("un modelo sin proceso medible no cuenta como reposo", sinProceso.idleSeconds(now: at(3600)) == 0)
+sinProceso.sample(cpu: [:], models: [], now: at(3700))
+check("sin modelos cargados sigue contando", sinProceso.idleSeconds(now: at(3800)) == 100)
 
 // Splash: el contador sale de /status, no del CPU.
 func splash(_ submitted: Int64, busy: Bool = false) -> SplashStatus {

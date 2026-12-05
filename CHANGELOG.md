@@ -14,6 +14,14 @@ All notable changes to ModelNap (formerly "Interruptor Ollama"). The format foll
   was not running. Turning it on when it is already on does nothing, so a keyboard shortcut never
   restarts the server and drops the loaded model. Unknown URLs are ignored.
 
+### Fixed
+- **Ollama 0.40 and Qwen4.** Since 0.40, Ollama runs GGUF models in its own `llama-server`
+  process instead of `ollama runner` (MLX models still use `ollama runner`). ModelNap only looked
+  for `ollama runner`, so with a GGUF model it saw no activity and the idle timer could unload a
+  model in the middle of an answer. It now measures every process `ollama serve` starts, whatever
+  it is called, and if a model is loaded but no process can be measured it no longer counts that
+  as idle. Tested with Ollama 0.40.21, which is the version that adds Qwen4 (`qwen4:35b-a3b`).
+
 ## [1.3.0] — 2026-09-27
 
 ### Changed
