@@ -4,6 +4,7 @@ import ServiceManagement
 
 // Uso por terminal, con el mismo camino que el interruptor del panel:
 //   ModelNap --status | --on | --off
+//   ModelNap --check-updates   (abre la app y busca una versión nueva, como el menú)
 //   ModelNap --snapshot salida.png [dark|light] [settings] [demo]
 if CommandLine.arguments.contains("--memory") {
     let m = SystemMemory.current()
@@ -261,6 +262,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let ollama = OllamaController()
     private let splash = SplashController()
     private let prefs = Prefs()
+    private let updater = Updater()
     private var blink: Timer?
     private var splashTimer: Timer?
     private var blinkOn = true
@@ -314,6 +316,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let cmds = pendingCommands
         pendingCommands = []
         for c in cmds { run(c) }
+
+        // `ModelNap --check-updates`: lo mismo que «Buscar actualizaciones…» del menú.
+        if CommandLine.arguments.contains("--check-updates") { updater.check() }
     }
 
     /// modelnap://on|off|free|status. En un arranque en frío la URL puede llegar
@@ -458,6 +463,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         menu.addItem(.separator())
         add(menu, tr("Acerca de ModelNap"), #selector(showAbout))
+        let update = add(menu, tr("Buscar actualizaciones…"), #selector(checkForUpdates))
+        update.isEnabled = updater.canCheck
         add(menu, "Taveras Solutions", #selector(openBrand))
         menu.addItem(.separator())
         menu.addItem(NSMenuItem(title: tr("Salir"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
@@ -476,6 +483,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func togglePower() { ollama.toggle() }
+    @objc private func checkForUpdates() { updater.check() }
     @objc private func toggleSplash() { splash.toggle() }
 
     @objc private func openSplashLogs() { openInConsole(splash.logURL) }
