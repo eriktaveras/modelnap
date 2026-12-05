@@ -190,6 +190,7 @@ la esquina. Es un dibujo propio definido en [`Sources/Logo.swift`](Sources/Logo.
 
 - Solo se conecta a la API local de Ollama (`127.0.0.1:11434`, o `OLLAMA_HOST` si está definido).
 - No hay cuentas, telemetría ni analítica, y no envía nada a internet. El código es abierto: puedes comprobarlo.
+- Nunca busca actualizaciones por su cuenta. Solo cuando eliges **Buscar actualizaciones…** descarga de GitHub la lista de versiones (`appcast.xml`). Cada actualización se comprueba con una firma EdDSA ([Sparkle](https://sparkle-project.org)) antes de instalar nada.
 - Las únicas páginas externas que abre son las que pulses: ollama.com/download, modelnap.com y taverassolutions.com.
 
 ## 🛠️ Desarrollo
@@ -270,11 +271,11 @@ packaging/                Ajustes de dmgbuild
 
 ## 🗺️ Hoja de ruta
 
-- [ ] Actualizaciones automáticas con [Sparkle](https://sparkle-project.org)
+- [x] Actualizaciones con [Sparkle](https://sparkle-project.org), solo cuando las pides
 - [ ] Probar la detección con Ollama.app
 - [ ] Atajos de Apple y Siri («Apagar Ollama»)
 - [ ] Descargar y borrar modelos desde el panel
-- [ ] Enlaces `modelnap://on|off` para Raycast y Alfred
+- [x] Enlaces `modelnap://on|off` para Raycast y Alfred
 - [x] Web en [modelnap.com](https://modelnap.com) con descarga pública
 - [ ] Control en el Centro de Control (macOS 26)
 

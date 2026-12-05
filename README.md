@@ -186,6 +186,7 @@ menu bar icon, the installer and the web assets in [`docs/logo`](docs/logo): SVG
 
 - It only connects to Ollama's local API (`127.0.0.1:11434`, or `OLLAMA_HOST` if set).
 - No accounts, telemetry or analytics, and nothing is sent to the internet. The code is open, so you can check.
+- It never checks for updates on its own. Only when you choose **Check for Updates…** does it download the release list (`appcast.xml`) from GitHub. Updates are verified with an EdDSA signature ([Sparkle](https://sparkle-project.org)) before anything is installed.
 - The only external pages it opens are the ones you click: ollama.com/download, modelnap.com and taverassolutions.com.
 
 ## 🛠️ Development
@@ -266,11 +267,11 @@ packaging/                dmgbuild settings
 
 ## 🗺️ Roadmap
 
-- [ ] Automatic updates with [Sparkle](https://sparkle-project.org)
+- [x] Updates with [Sparkle](https://sparkle-project.org), only when you ask for them
 - [ ] Verify detection with Ollama.app
 - [ ] Apple Shortcuts and Siri ("Turn off Ollama")
 - [ ] Download and delete models from the panel
-- [ ] `modelnap://on|off` links for Raycast and Alfred
+- [x] `modelnap://on|off` links for Raycast and Alfred
 - [x] Website at [modelnap.com](https://modelnap.com) with public download
 - [ ] Control Center toggle (macOS 26)
 

@@ -13,6 +13,11 @@ All notable changes to ModelNap (formerly "Interruptor Ollama"). The format foll
   panel button, so Ollama is always stopped the way it was started, and it works even if ModelNap
   was not running. Turning it on when it is already on does nothing, so a keyboard shortcut never
   restarts the server and drops the loaded model. Unknown URLs are ignored.
+- **Check for Updates… (Sparkle 2).** A new menu item (and `ModelNap --check-updates`) looks for a
+  newer version, shows its notes and installs it with one click. It is manual only: ModelNap never
+  checks on its own, and the only time it goes online is when you ask. Updates are verified with an
+  EdDSA signature before anything is installed. Versions before 1.4.0 have to install 1.4.0 by hand
+  once; after that, updates come from inside the app.
 
 ### Fixed
 - **Ollama 0.40 and Qwen4.** Since 0.40, Ollama runs GGUF models in its own `llama-server`

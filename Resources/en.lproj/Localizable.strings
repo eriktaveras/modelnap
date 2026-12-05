@@ -72,6 +72,7 @@
 "Ollama apagándose…" = "Ollama stopping…";
 "Descargar Ollama…" = "Download Ollama…";
 "Acerca de ModelNap" = "About ModelNap";
+"Buscar actualizaciones…" = "Check for Updates…";
 "Salir" = "Quit";
 "Deja dormir a tus modelos locales y recupera la memoria del Mac.\n\nmodelnap.com\nHecho por Taveras Solutions LLC\n\nProyecto independiente, no afiliado a Ollama ni a Inco AI." = "Let idle local LLMs sleep and get your Mac's memory back.\n\nmodelnap.com\nMade by Taveras Solutions LLC\n\nIndependent project, not affiliated with Ollama or Inco AI.";
 

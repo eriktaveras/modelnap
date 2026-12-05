@@ -54,4 +54,40 @@ if [[ -n "${DEVELOPER_ID:-}" ]]; then
 fi
 
 (cd "$DIST" && shasum -a 256 "$(basename "$DMG")" | tee "$(basename "$DMG").sha256")
+
+# appcast.xml para «Buscar actualizaciones…»: se sube como archivo de la release
+# (la app lo pide en releases/latest/download/appcast.xml). La firma EdDSA del dmg
+# sale de la clave privada del llavero (cuenta «modelnap»); sin ella no hay appcast.
+# APPCAST_BASE cambia de dónde se baja el dmg, solo para probar en local.
+echo "==> appcast"
+SPARKLE_BIN="$(ls -d "$ROOT"/vendor/Sparkle-*/bin | tail -1)"
+ED="$("$SPARKLE_BIN/sign_update" --account modelnap "$DMG")"
+BASE="${APPCAST_BASE:-https://github.com/eriktaveras/modelnap/releases/download/v$VERSION}"
+# Notas: la sección de esta versión en el CHANGELOG, sin su título.
+NOTES="$(awk -v v="## [$VERSION]" 'index($0, v) == 1 {on=1; next} on && /^## \[/ {exit} on' CHANGELOG.md)"
+if [[ -z "${NOTES//[[:space:]]/}" ]]; then
+  echo "falta la sección «## [$VERSION]» en CHANGELOG.md" >&2; exit 1
+fi
+cat > "$DIST/appcast.xml" <<XML
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
+  <channel>
+    <title>ModelNap</title>
+    <item>
+      <title>ModelNap $VERSION</title>
+      <pubDate>$(LC_ALL=C date -u "+%a, %d %b %Y %H:%M:%S +0000")</pubDate>
+      <sparkle:version>$VERSION</sparkle:version>
+      <sparkle:shortVersionString>$VERSION</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <sparkle:fullReleaseNotesLink>https://github.com/eriktaveras/modelnap/releases/tag/v$VERSION</sparkle:fullReleaseNotesLink>
+      <description sparkle:format="markdown"><![CDATA[
+$NOTES
+]]></description>
+      <enclosure url="$BASE/ModelNap-$VERSION.dmg" type="application/octet-stream" $ED />
+    </item>
+  </channel>
+</rss>
+XML
+xmllint --noout "$DIST/appcast.xml"
+echo "==> listo: $DIST/appcast.xml (súbelo a la release junto al dmg)"
 echo "==> listo: $DMG ($(du -h "$DMG" | cut -f1))"
