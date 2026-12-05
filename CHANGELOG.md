@@ -5,6 +5,8 @@ All notable changes to ModelNap (formerly "Interruptor Ollama"). The format foll
 
 ## [Unreleased]
 
+## [1.4.0] — 2026-12-04
+
 ### Added
 - **`modelnap://` URL scheme.** `modelnap://on` turns Ollama on, `modelnap://off` turns it off,
   `modelnap://free` unloads the models from memory while Ollama keeps running (the same as the
@@ -99,7 +101,8 @@ All notable changes to ModelNap (formerly "Interruptor Ollama"). The format foll
 - Loaded model with *Free* and installed models list with *Load*.
 - Universal binary and `.dmg` installer signed with a Developer ID and notarized by Apple.
 
-[Unreleased]: https://github.com/eriktaveras/modelnap/compare/v1.3.0...main
+[Unreleased]: https://github.com/eriktaveras/modelnap/compare/v1.4.0...main
+[1.4.0]: https://github.com/eriktaveras/modelnap/releases/tag/v1.4.0
 [1.3.0]: https://github.com/eriktaveras/modelnap/releases/tag/v1.3.0
 [1.2.1]: https://github.com/eriktaveras/modelnap/releases/tag/v1.2.1
 [1.2.0]: https://github.com/eriktaveras/modelnap/tree/v1.2.0
