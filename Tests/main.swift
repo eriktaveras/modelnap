@@ -42,6 +42,7 @@ check("un contador de CPU que baja no rompe nada", tr.idleSeconds(now: at(220)) 
 tr.sample(cpu: [200: 0.3 + IdleTracker.activityThreshold], models: ["qwen"], now: at(230))
 check("justo en el umbral cuenta como uso", tr.idleSeconds(now: at(230)) == 0)
 
+
 // Splash: el contador sale de /status, no del CPU.
 func splash(_ submitted: Int64, busy: Bool = false) -> SplashStatus {
     SplashStatus(ready: true, model: "incoai/Qwen3.8-27B-Splash", bytes: 19_055_050_752, submitted: submitted, busy: busy)
@@ -70,6 +71,20 @@ let v10 = "error: runtime bootstrap failed [resource_assembly]: model loading ne
 check("Splash 1.0: explica la memoria que falta", SplashCLI.explainFailure(v10)?.contains("21.0 GB") == true)
 let v11 = "runtime resource assembly failed [resource_assembly]: not enough free memory to start: 21456 MiB needed, 18744 MiB reclaimable, 4915 MiB protected for macOS, system pressure normal; close memory-heavy applications and retry"
 check("Splash 1.1: explica la memoria libre", SplashCLI.explainFailure(v11)?.contains("18.3 GB") == true)
+
+// Comandos por URL (modelnap://on|off|free|status) para Raycast y Alfred.
+func urlCmd(_ s: String) -> URLCommand? { URL(string: s).flatMap(URLCommand.parse) }
+check("URL: modelnap://on enciende", urlCmd("modelnap://on") == .on)
+check("URL: modelnap://off apaga", urlCmd("modelnap://off") == .off)
+check("URL: modelnap://free libera la memoria", urlCmd("modelnap://free") == .free)
+check("URL: modelnap://status muestra el estado", urlCmd("modelnap://status") == .status)
+check("URL: en mayúsculas también vale", urlCmd("modelnap://ON") == .on)
+check("URL: una URL desconocida se ignora", urlCmd("modelnap://inventado") == nil)
+// Solo modelnap://<orden>: sin host no hay comando.
+check("URL: modelnap:on (sin //) se ignora", urlCmd("modelnap:on") == nil)
+check("URL: modelnap:///on (sin host) se ignora", urlCmd("modelnap:///on") == nil)
+// Guarda extra: otra URL que no es de ModelNap tampoco se toca.
+check("URL: una URL de otro sitio se ignora", urlCmd("https://modelnap.com") == nil)
 
 print(failures == 0 ? "todo bien" : "\(failures) fallos")
 exit(failures == 0 ? 0 : 1)

@@ -265,6 +265,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var splashTimer: Timer?
     private var blinkOn = true
     private lazy var hotKey = HotKey { [weak self] in self?.ollama.toggle() }
+    /// Comandos modelnap:// que llegaron antes de que la app estuviera lista.
+    private var pendingCommands: [URLCommand] = []
+    private var launched = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
 
@@ -300,8 +303,41 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         // Primera vez: se abre el panel para que se vea dónde vive y qué hace.
+        // `showPanel()` y no `togglePopover()`: si ya está abierto (por ejemplo
+        // con un modelnap://status), no se cierra.
         if prefs.shouldOfferLogin {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak self] in self?.togglePopover() }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak self] in self?.showPanel() }
+        }
+
+        // La app ya está lista: se aplican los comandos modelnap:// que esperando.
+        launched = true
+        let cmds = pendingCommands
+        pendingCommands = []
+        for c in cmds { run(c) }
+    }
+
+    /// modelnap://on|off|free|status. En un arranque en frío la URL puede llegar
+    /// antes de que la app esté lista: se guarda y se aplica al terminar.
+    func application(_ application: NSApplication, open urls: [URL]) {
+        for url in urls {
+            guard let command = URLCommand.parse(url) else { continue }
+            if launched {
+                run(command)
+            } else {
+                pendingCommands.append(command)
+            }
+        }
+    }
+
+    private func run(_ command: URLCommand) {
+        Task { @MainActor in
+            switch command {
+            case .on, .off, .free:
+                await ollama.apply(command)
+            case .status:
+                await ollama.apply(command)
+                showPanel()
+            }
         }
     }
 
@@ -371,15 +407,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    /// Muestra el panel sin cerrarlo si ya está abierto (lo usa modelnap://status).
+    private func showPanel() {
+        guard !popover.isShown, let button = statusItem.button else { return }
+        Task { await ollama.refresh() }
+        popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+        popover.contentViewController?.view.window?.makeKey()
+        NSApp.activate(ignoringOtherApps: true)
+    }
+
     private func togglePopover() {
-        guard let button = statusItem.button else { return }
         if popover.isShown {
             popover.performClose(nil)
         } else {
-            Task { await ollama.refresh() }
-            popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
-            popover.contentViewController?.view.window?.makeKey()
-            NSApp.activate(ignoringOtherApps: true)
+            showPanel()
         }
     }
 

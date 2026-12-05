@@ -11,7 +11,7 @@ cd "$(dirname "$0")"
 
 if [[ "${1:-}" == "--test" ]]; then
   mkdir -p build
-  swiftc -swift-version 5 Sources/Activity.swift Sources/Ollama.swift Sources/Splash.swift Sources/SystemMemory.swift Sources/L10n.swift Tests/main.swift \
+  swiftc -swift-version 5 Sources/Activity.swift Sources/Ollama.swift Sources/Splash.swift Sources/SystemMemory.swift Sources/L10n.swift Sources/URLCommand.swift Tests/main.swift \
     -o build/idle-tests 2>&1 | grep -v "^$" || true
   exec ./build/idle-tests
 fi
@@ -61,6 +61,14 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundleDevelopmentRegion</key><string>es</string>
   <key>CFBundleLocalizations</key><array><string>es</string><string>en</string></array>
+  <!-- modelnap://on|off|status para Raycast, Alfred y atajos. -->
+  <key>CFBundleURLTypes</key>
+  <array>
+    <dict>
+      <key>CFBundleURLName</key><string>com.taverassolutions.modelnap</string>
+      <key>CFBundleURLSchemes</key><array><string>modelnap</string></array>
+    </dict>
+  </array>
   <key>LSApplicationCategoryType</key><string>public.app-category.developer-tools</string>
   <key>LSMinimumSystemVersion</key><string>$MIN_OS</string>
   <key>NSHumanReadableCopyright</key><string>© 2026 Taveras Solutions LLC · No afiliado a Ollama</string>
