@@ -1,7 +1,8 @@
 import Foundation
 
-/// Ollama no expone cuándo fue la última petición, pero su proceso `ollama runner`
-/// (uno por modelo cargado) solo gasta CPU mientras procesa. Medido en un M5 Pro con
+/// Ollama no expone cuándo fue la última petición, pero el proceso que tiene cargado
+/// el modelo (`ollama runner` o, desde la 0.40, `llama-server` para los GGUF) solo
+/// gasta CPU mientras procesa. Medido en un M5 Pro con
 /// gemma4 26B: 0,06 s de CPU en 30 s de reposo frente a 0,99 s al generar 104
 /// tokens. Con esa diferencia basta mirar cuánto CPU sumó desde la última muestra.
 enum ProcessCPU {
@@ -23,9 +24,21 @@ enum ProcessCPU {
         return Double(info.ri_user_time + info.ri_system_time) * timebase / 1e9
     }
 
+    /// Procesos que tienen cargado un modelo: los hijos de `ollama serve`. Hasta la
+    /// 0.33 todos eran `ollama runner`; desde la 0.40 los GGUF van en un
+    /// `llama-server` propio y los MLX siguen en `ollama runner`. Mirando el padre
+    /// salen todos, se llame como se llame el motor.
     static func runnerPIDs() -> [pid_t] {
+        let servers = Detector.serverPIDs()
+        var pids: Set<pid_t> = []
+        if !servers.isEmpty {
+            let r = Shell.run("/usr/bin/pgrep", ["-P", servers.map(String.init).joined(separator: ",")])
+            pids.formUnion(r.output.split(separator: "\n").compactMap { pid_t($0) })
+        }
+        // Por si el servidor no se llama `ollama serve` (otra forma de arrancarlo).
         let r = Shell.run("/usr/bin/pgrep", ["-u", "\(getuid())", "-f", "ollama runner"])
-        return r.output.split(separator: "\n").compactMap { pid_t($0) }
+        pids.formUnion(r.output.split(separator: "\n").compactMap { pid_t($0) })
+        return pids.sorted()
     }
 }
 
@@ -46,6 +59,13 @@ struct IdleTracker {
         defer {
             lastCPU = cpu
             lastModels = models
+        }
+        // Hay modelos cargados pero ningún proceso que medir (un motor nuevo de
+        // Ollama que no se encuentra): no se sabe si se usan, así que no se cuenta
+        // como reposo. Mejor no liberar que soltar un modelo a mitad de respuesta.
+        if !models.isEmpty && cpu.isEmpty {
+            lastActivity = now
+            return
         }
         // Un modelo nuevo o un runner que cambia (recarga) es uso aunque aún no gaste CPU.
         if models != lastModels || Set(cpu.keys) != Set(lastCPU.keys) {
