@@ -195,7 +195,10 @@ enum Detector {
         return nil
     }
 
-    private static func detectRunning() -> Backend? {
+    /// Lo que está en marcha ahora mismo: la app, el agente cargado o el
+    /// proceso `ollama serve`. Lo decide el Detector y no la API, para que
+    /// también se vea un servidor que todavía no responde.
+    static func detectRunning() -> Backend? {
         if let app = runningApp() {
             return .app(app.bundleURL ?? installedApp() ?? URL(fileURLWithPath: "/Applications/Ollama.app"))
         }
@@ -604,6 +607,54 @@ final class OllamaController: ObservableObject {
         }
     }
 
+    /// Se asegura de saber cómo se enciende Ollama en este Mac. Tras un arranque
+    /// en frío (la app la abre una URL) la detección puede no haber terminado, y
+    /// sin esto `setOn` creería que Ollama no está instalado y abriría la página
+    /// de descarga en vez de apagar nada.
+    func ensureBackend() async {
+        guard backend == .missing else { return }
+        let detected = await Task.detached { Detector.detect() }.value
+        guard detected != .missing else { return }
+        backend = detected
+        lastActive = detected
+    }
+
+    /// ¿Está Ollama en marcha? Lo decide el Detector (la app corriendo, el
+    /// agente cargado o el proceso `ollama serve`) y no la API: así también se
+    /// ve uno que todavía no responde, y no se espera al tiempo de espera de
+    /// la petición. Al arrancar en frío `power` vale `.off` de serie (su valor
+    /// inicial) aunque Ollama esté en marcha.
+    private func isRunningNow() async -> Bool {
+        await Task.detached { Detector.detectRunning() != nil }.value
+    }
+
+    /// Aplica un comando de `modelnap://`. Mismo camino que el botón del panel:
+    /// el mecanismo ya detectado y `Switch` de por medio.
+    func apply(_ command: URLCommand) async {
+        await ensureBackend()
+        switch command {
+        case .on:
+            // No se reinicia un Ollama que ya está en marcha: `kickstart` le
+            // tumbaría el modelo cargado de golpe.
+            let running = await isRunningNow()
+            guard backend != .missing, !running, !power.isTransition else { return }
+            setOn(true)
+        case .off:
+            // Si ya está apagado no se toca nada, y si no está instalado tampoco
+            // (setOn abriría la página de descarga).
+            let running = await isRunningNow()
+            guard backend != .missing, running, !power.isTransition else { return }
+            setOn(false)
+        case .free:
+            // Saca los modelos de la memoria sin apagar Ollama, como el botón
+            // «Liberar». `releaseAll()` pregunta a la API, así que al arrancar
+            // en frío tampoco se queda con la lista vacía.
+            await releaseAll()
+        case .status:
+            await refresh()
+        }
+    }
+
     /// Estado de ejemplo para las capturas del README (`--snapshot … demo`): los
     /// modelos y tamaños reales de un Mac de 48 GB, sin tocar Ollama ni los ajustes.
     func loadDemo(modelLoaded: Bool = true) {
@@ -628,8 +679,13 @@ final class OllamaController: ObservableObject {
 
     /// Saca de la memoria todo lo cargado (antes de arrancar otro motor).
     func releaseAll() async {
-        guard power == .on, !isDemo else { return }
-        for name in loaded.map(\.name) {
+        guard !isDemo else { return }
+        // Se pregunta a la API en vez de usar `loaded`: al arrancar en frío esa
+        // lista está vacía hasta el primer refresco, y no se soltaría nada.
+        // Si la API no responde, no hay modelos en memoria: no hay nada que hacer.
+        let names = await OllamaAPI.loaded().map(\.name)
+        guard !names.isEmpty else { return }
+        for name in names {
             if let failure = await OllamaAPI.setKeepAlive(model: name, 0) { error = failure }
         }
         tracker.touch()

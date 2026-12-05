@@ -5,6 +5,15 @@ All notable changes to ModelNap (formerly "Interruptor Ollama"). The format foll
 
 ## [Unreleased]
 
+### Added
+- **`modelnap://` URL scheme.** `modelnap://on` turns Ollama on, `modelnap://off` turns it off,
+  `modelnap://free` unloads the models from memory while Ollama keeps running (the same as the
+  «Liberar» button) and `modelnap://status` opens the panel with the current state. Meant for
+  Raycast, Alfred, Shortcuts and any other tool that can open a URL. It uses the same path as the
+  panel button, so Ollama is always stopped the way it was started, and it works even if ModelNap
+  was not running. Turning it on when it is already on does nothing, so a keyboard shortcut never
+  restarts the server and drops the loaded model. Unknown URLs are ignored.
+
 ## [1.3.0] — 2026-09-27
 
 ### Changed

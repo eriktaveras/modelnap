@@ -225,6 +225,23 @@ B="/Applications/ModelNap.app/Contents/MacOS/ModelNap"
 "$B" --snapshot panel.png [light|dark] [settings] [demo] [-AppleLanguages "(en)"]
 ```
 
+### URL scheme
+
+ModelNap registers the `modelnap://` scheme, so Raycast, Alfred, Shortcuts or any other tool that can
+open a URL can control it without the Terminal:
+
+```text
+modelnap://on        # turn Ollama on
+modelnap://off       # turn Ollama off
+modelnap://free      # unload the models from memory, keeping Ollama running
+modelnap://status    # open the panel with the current state
+```
+
+It uses the same path as the panel button, so Ollama is always stopped the way it was started. It works
+even when ModelNap wasn't running (macOS opens the app for you), and turning Ollama on when it is
+already on does nothing — a keyboard shortcut never restarts the server and drops the loaded model.
+Unknown URLs are ignored.
+
 ### Project layout
 
 ```text

@@ -229,6 +229,23 @@ B="/Applications/ModelNap.app/Contents/MacOS/ModelNap"
 "$B" --snapshot panel.png [light|dark] [settings] [demo] [-AppleLanguages "(en)"]
 ```
 
+### Esquema de URL
+
+ModelNap registra el esquema `modelnap://`, así que Raycast, Alfred, Atajos o cualquier otra
+herramienta que pueda abrir una URL lo controla sin el Terminal:
+
+```text
+modelnap://on        # enciende Ollama
+modelnap://off       # apaga Ollama
+modelnap://free      # saca los modelos de la memoria sin apagar Ollama
+modelnap://status    # abre el panel con el estado actual
+```
+
+Usa el mismo camino que el botón del panel, así que Ollama siempre se apaga como se encendió. Funciona
+incluso si ModelNap no estaba corriendo (macOS abre la app por ti) y encender Ollama cuando ya está
+encendido no hace nada: un atajo nunca reinicia el servidor ni tumba el modelo cargado. Las URLs
+desconocidas se ignoran.
+
 ### Estructura
 
 ```text
